@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"time"
 )
 
 type healthResponse struct {
@@ -33,9 +34,17 @@ func getEnv(key, fallback string) string {
 	return value
 
 }
+
+func logRequests(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		next.ServeHTTP(w, r)
+		log.Printf("%s %s %s", r.Method, r.URL.Path, time.Since(start))
+	})
+}
 func main() {
 	port := getEnv("PORT", "8080")
 	log.Printf("listening to port %s", port)
-	log.Fatal(http.ListenAndServe(":"+port, newRouter()))
+	log.Fatal(http.ListenAndServe(":"+port, logRequests(newRouter())))
 
 }
