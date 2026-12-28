@@ -60,3 +60,33 @@ func TestAllowCORS(t *testing.T) {
 		t.Errorf("expected the origin to be allowed, got %q", got)
 	}
 }
+
+func TestBlockCORS(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/health/", nil)
+	req.Header.Set("Origin", "https://evil.com")
+	rec := httptest.NewRecorder()
+
+	allowCORS(newRouter()).ServeHTTP(rec, req)
+	got := rec.Header().Get("Access-Control-Allow-Origin")
+	if got != "" {
+		t.Errorf("expected no CORS header, but got %q", got)
+	}
+
+}
+
+func TestPreflight(t *testing.T) {
+	req := httptest.NewRequest(http.MethodOptions, "/health/", nil)
+	req.Header.Set("Origin", "https://prateeks16.in")
+	rec := httptest.NewRecorder()
+
+	allowCORS(newRouter()).ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusNoContent {
+		t.Errorf("expected status code %d, got %d", http.StatusNoContent, rec.Code)
+	}
+
+	want := "GET, POST, PUT, PATCH, DELETE, OPTIONS"
+	if got := rec.Header().Get("Access-Control-Allow-Methods"); got != want {
+		t.Errorf("expected methods %q, got %q", want, got)
+	}
+}
