@@ -66,9 +66,21 @@ func allowCORS(next http.Handler) http.Handler {
 
 	})
 }
+
+func recoverPanic(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer func() {
+			if err := recover(); err != nil {
+				log.Printf("recover error %v", err)
+				http.Error(w, "internal server error", http.StatusInternalServerError)
+			}
+		}()
+		next.ServeHTTP(w, r)
+	})
+}
 func main() {
 	port := getEnv("PORT", "8080")
-	handler := logRequests(allowCORS(newRouter()))
+	handler := logRequests(allowCORS(recoverPanic(newRouter())))
 	log.Printf("listening to port %s", port)
 	log.Fatal(http.ListenAndServe(":"+port, handler))
 

@@ -90,3 +90,16 @@ func TestPreflight(t *testing.T) {
 		t.Errorf("expected methods %q, got %q", want, got)
 	}
 }
+
+func TestRecoverPanic(t *testing.T) {
+	crash := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		panic("boom")
+	})
+	req := httptest.NewRequest(http.MethodGet, "/health", nil)
+	rec := httptest.NewRecorder()
+
+	recoverPanic(crash).ServeHTTP(rec, req)
+	if rec.Code != http.StatusInternalServerError {
+		t.Errorf("expected status %d but got %d", http.StatusInternalServerError, rec.Code)
+	}
+}
