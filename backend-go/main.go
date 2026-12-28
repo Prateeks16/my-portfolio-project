@@ -12,6 +12,12 @@ type healthResponse struct {
 	Status string `json:"status"`
 }
 
+var allowedOrigins = map[string]bool{
+	"https://prateeks16.in":     true,
+	"https://www.prateeks16.in": true,
+	"http://localhost:5173":     true,
+}
+
 func handleHealth(w http.ResponseWriter, r *http.Request) {
 	health := healthResponse{Status: "ok"}
 	w.Header().Set("Content-Type", "application/json")
@@ -42,9 +48,22 @@ func logRequests(next http.Handler) http.Handler {
 		log.Printf("%s %s %s", r.Method, r.URL.Path, time.Since(start))
 	})
 }
+
+func allowCORS(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		origin := r.Header.Get("Origin")
+		ok := allowedOrigins[origin]
+		if ok {
+			w.Header().Set("Access-Control-Allow-Origin", origin)
+		}
+		next.ServeHTTP(w, r)
+
+	})
+}
 func main() {
 	port := getEnv("PORT", "8080")
+	handler := logRequests(allowCORS(newRouter()))
 	log.Printf("listening to port %s", port)
-	log.Fatal(http.ListenAndServe(":"+port, logRequests(newRouter())))
+	log.Fatal(http.ListenAndServe(":"+port, handler))
 
 }

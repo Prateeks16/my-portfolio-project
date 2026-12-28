@@ -48,3 +48,15 @@ func TestGetEnvFallback(t *testing.T) {
 		t.Errorf("expected %q, got %q", "8080", got)
 	}
 }
+func TestAllowCORS(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/health/", nil)
+	req.Header.Set("Origin", "https://prateeks16.in")
+	rec := httptest.NewRecorder()
+
+	allowCORS(newRouter()).ServeHTTP(rec, req)
+
+	got := rec.Header().Get("Access-Control-Allow-Origin")
+	if got != "https://prateeks16.in" {
+		t.Errorf("expected the origin to be allowed, got %q", got)
+	}
+}
