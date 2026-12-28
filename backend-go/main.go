@@ -1,0 +1,41 @@
+package main
+
+import (
+	"encoding/json"
+	"log"
+	"net/http"
+	"os"
+)
+
+type healthResponse struct {
+	Status string `json:"status"`
+}
+
+func handleHealth(w http.ResponseWriter, r *http.Request) {
+	health := healthResponse{Status: "ok"}
+	w.Header().Set("Content-Type", "application/json")
+	if err := json.NewEncoder(w).Encode(health); err != nil {
+		log.Printf("encode health: %v", err)
+	}
+}
+func newRouter() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /health/{$}", handleHealth)
+	return mux
+
+}
+
+func getEnv(key, fallback string) string {
+	value := os.Getenv(key)
+	if value == "" {
+		return fallback
+	}
+	return value
+
+}
+func main() {
+	port := getEnv("PORT", "8080")
+	log.Printf("listening to port %s", port)
+	log.Fatal(http.ListenAndServe(":"+port, newRouter()))
+
+}

@@ -1,0 +1,50 @@
+package main
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"testing"
+)
+
+func TestHandleHealth(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/health/", nil)
+	rec := httptest.NewRecorder()
+
+	newRouter().ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Errorf("expected status code %d, got %d", http.StatusOK, rec.Code)
+	}
+
+	// Encode ends its output with a newline.
+	want := "{\"status\":\"ok\"}\n"
+	if got := rec.Body.String(); got != want {
+		t.Errorf("expected body %q, got %q", want, got)
+	}
+}
+
+func TestHealthRejectsPost(t *testing.T) {
+	req := httptest.NewRequest(http.MethodPost, "/health/", nil)
+	rec := httptest.NewRecorder()
+
+	newRouter().ServeHTTP(rec, req)
+	if rec.Code != http.StatusMethodNotAllowed {
+		t.Errorf("expected status code %d, got %d", http.StatusMethodNotAllowed, rec.Code)
+	}
+}
+
+func TestGetEnv(t *testing.T) {
+	t.Setenv("TEST_PORT", "9000")
+
+	if got := getEnv("TEST_PORT", "8080"); got != "9000" {
+		t.Errorf("expected %q, got %q", "9000", got)
+	}
+}
+
+func TestGetEnvFallback(t *testing.T) {
+	// An empty value counts as not set.
+	t.Setenv("TEST_PORT", "")
+
+	if got := getEnv("TEST_PORT", "8080"); got != "8080" {
+		t.Errorf("expected %q, got %q", "8080", got)
+	}
+}
