@@ -36,7 +36,7 @@ func TestGetEnv(t *testing.T) {
 	t.Setenv("TEST_PORT", "9000")
 
 	if got := getEnv("TEST_PORT", "8080"); got != "9000" {
-		t.Errorf("expected %q, got %q", "9000", got)
+		t.Errorf("expected TEST_PORT value %q, got %q", "9000", got)
 	}
 }
 
@@ -45,7 +45,7 @@ func TestGetEnvFallback(t *testing.T) {
 	t.Setenv("TEST_PORT", "")
 
 	if got := getEnv("TEST_PORT", "8080"); got != "8080" {
-		t.Errorf("expected %q, got %q", "8080", got)
+		t.Errorf("expected fallback %q, got %q", "8080", got)
 	}
 }
 func TestAllowCORS(t *testing.T) {
@@ -57,7 +57,7 @@ func TestAllowCORS(t *testing.T) {
 
 	got := rec.Header().Get("Access-Control-Allow-Origin")
 	if got != "https://prateeks16.in" {
-		t.Errorf("expected the origin to be allowed, got %q", got)
+		t.Errorf("expected allowed origin %q, got %q", "https://prateeks16.in", got)
 	}
 }
 
@@ -69,7 +69,7 @@ func TestBlockCORS(t *testing.T) {
 	allowCORS(newRouter()).ServeHTTP(rec, req)
 	got := rec.Header().Get("Access-Control-Allow-Origin")
 	if got != "" {
-		t.Errorf("expected no CORS header, but got %q", got)
+		t.Errorf("expected no allowed origin, got %q", got)
 	}
 
 }
@@ -87,7 +87,7 @@ func TestPreflight(t *testing.T) {
 
 	want := "GET, POST, PUT, PATCH, DELETE, OPTIONS"
 	if got := rec.Header().Get("Access-Control-Allow-Methods"); got != want {
-		t.Errorf("expected methods %q, got %q", want, got)
+		t.Errorf("expected allowed methods %q, got %q", want, got)
 	}
 }
 
@@ -100,6 +100,6 @@ func TestRecoverPanic(t *testing.T) {
 
 	recoverPanic(crash).ServeHTTP(rec, req)
 	if rec.Code != http.StatusInternalServerError {
-		t.Errorf("expected status %d but got %d", http.StatusInternalServerError, rec.Code)
+		t.Errorf("expected status code %d, got %d", http.StatusInternalServerError, rec.Code)
 	}
 }

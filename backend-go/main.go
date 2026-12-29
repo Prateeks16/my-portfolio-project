@@ -22,7 +22,7 @@ func handleHealth(w http.ResponseWriter, r *http.Request) {
 	health := healthResponse{Status: "ok"}
 	w.Header().Set("Content-Type", "application/json")
 	if err := json.NewEncoder(w).Encode(health); err != nil {
-		log.Printf("encode health: %v", err)
+		log.Printf("failed to encode health response: %v", err)
 	}
 }
 func newRouter() http.Handler {
@@ -71,7 +71,7 @@ func recoverPanic(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		defer func() {
 			if err := recover(); err != nil {
-				log.Printf("recover error %v", err)
+				log.Printf("panic recovered: %s %s: %v", r.Method, r.URL.Path, err)
 				http.Error(w, "internal server error", http.StatusInternalServerError)
 			}
 		}()
@@ -81,7 +81,7 @@ func recoverPanic(next http.Handler) http.Handler {
 func main() {
 	port := getEnv("PORT", "8080")
 	handler := logRequests(allowCORS(recoverPanic(newRouter())))
-	log.Printf("listening to port %s", port)
-	log.Fatal(http.ListenAndServe(":"+port, handler))
+	log.Printf("server listening on port %s", port)
+	log.Fatalf("server stopped: %v", http.ListenAndServe(":"+port, handler))
 
 }
