@@ -48,6 +48,7 @@ func TestGetEnvFallback(t *testing.T) {
 		t.Errorf("expected fallback %q, got %q", "8080", got)
 	}
 }
+
 func TestAllowCORS(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/health/", nil)
 	req.Header.Set("Origin", "https://prateeks16.in")
@@ -71,7 +72,6 @@ func TestBlockCORS(t *testing.T) {
 	if got != "" {
 		t.Errorf("expected no allowed origin, got %q", got)
 	}
-
 }
 
 func TestPreflight(t *testing.T) {

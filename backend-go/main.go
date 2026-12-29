@@ -28,11 +28,11 @@ func handleHealth(w http.ResponseWriter, r *http.Request) {
 		log.Printf("failed to encode health response: %v", err)
 	}
 }
+
 func newRouter() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health/{$}", handleHealth)
 	return mux
-
 }
 
 func getEnv(key, fallback string) string {
@@ -41,7 +41,6 @@ func getEnv(key, fallback string) string {
 		return fallback
 	}
 	return value
-
 }
 
 func logRequests(next http.Handler) http.Handler {
@@ -66,7 +65,6 @@ func allowCORS(next http.Handler) http.Handler {
 			return
 		}
 		next.ServeHTTP(w, r)
-
 	})
 }
 
@@ -81,6 +79,7 @@ func recoverPanic(next http.Handler) http.Handler {
 		next.ServeHTTP(w, r)
 	})
 }
+
 func main() {
 	port := getEnv("PORT", "8080")
 	server := &http.Server{
@@ -92,9 +91,10 @@ func main() {
 	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
 
 	go func() {
+		log.Printf("server listening on port %s", port)
 		err := server.ListenAndServe()
 		if err != nil && err != http.ErrServerClosed {
-			log.Fatalf("server stopped : %v", err)
+			log.Fatalf("server stopped: %v", err)
 		}
 	}()
 
@@ -104,10 +104,7 @@ func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	err := server.Shutdown(ctx)
-
-	if err != nil {
-		log.Fatalf("shutdown failed: %v", err)
+	if err := server.Shutdown(ctx); err != nil {
+		log.Printf("shutdown failed: %v", err)
 	}
-
 }
