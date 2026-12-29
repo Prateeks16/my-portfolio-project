@@ -1,10 +1,13 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 )
 
@@ -80,8 +83,31 @@ func recoverPanic(next http.Handler) http.Handler {
 }
 func main() {
 	port := getEnv("PORT", "8080")
-	handler := logRequests(allowCORS(recoverPanic(newRouter())))
-	log.Printf("server listening on port %s", port)
-	log.Fatalf("server stopped: %v", http.ListenAndServe(":"+port, handler))
+	server := &http.Server{
+		Addr:    ":" + port,
+		Handler: logRequests(allowCORS(recoverPanic(newRouter()))),
+	}
+
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
+
+	go func() {
+		err := server.ListenAndServe()
+		if err != nil && err != http.ErrServerClosed {
+			log.Fatalf("server stopped : %v", err)
+		}
+	}()
+
+	<-stop
+	log.Print("shutting down")
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	err := server.Shutdown(ctx)
+
+	if err != nil {
+		log.Fatalf("shutdown failed: %v", err)
+	}
 
 }
