@@ -9,6 +9,8 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type healthResponse struct {
@@ -81,9 +83,23 @@ func recoverPanic(next http.Handler) http.Handler {
 }
 
 func main() {
-	port := getEnv("PORT", "8080")
+	cfg, err := loadConfig()
+	if err != nil {
+		log.Fatalf("invalid configuration: %v", err)
+	}
+
+	pool, err := pgxpool.New(context.Background(), cfg.DatabaseURL)
+	if err != nil {
+		log.Fatalf("invalid database settings: %v", err)
+	}
+	defer pool.Close()
+	if err := pool.Ping(context.Background()); err != nil {
+		log.Fatalf("cannot connect to database: %v", err)
+	}
+	log.Print("connected to database")
+
 	server := &http.Server{
-		Addr:    ":" + port,
+		Addr:    ":" + cfg.Port,
 		Handler: logRequests(allowCORS(recoverPanic(newRouter()))),
 	}
 
@@ -91,7 +107,7 @@ func main() {
 	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
 
 	go func() {
-		log.Printf("server listening on port %s", port)
+		log.Printf("server listening on port %s", cfg.Port)
 		err := server.ListenAndServe()
 		if err != nil && err != http.ErrServerClosed {
 			log.Fatalf("server stopped: %v", err)
