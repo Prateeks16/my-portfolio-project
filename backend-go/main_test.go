@@ -10,7 +10,7 @@ func TestHandleHealth(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/health/", nil)
 	rec := httptest.NewRecorder()
 
-	newRouter().ServeHTTP(rec, req)
+	newRouter(nil).ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
 		t.Errorf("expected status code %d, got %d", http.StatusOK, rec.Code)
 	}
@@ -26,7 +26,7 @@ func TestHealthRejectsPost(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/health/", nil)
 	rec := httptest.NewRecorder()
 
-	newRouter().ServeHTTP(rec, req)
+	newRouter(nil).ServeHTTP(rec, req)
 	if rec.Code != http.StatusMethodNotAllowed {
 		t.Errorf("expected status code %d, got %d", http.StatusMethodNotAllowed, rec.Code)
 	}
@@ -54,7 +54,7 @@ func TestAllowCORS(t *testing.T) {
 	req.Header.Set("Origin", "https://prateeks16.in")
 	rec := httptest.NewRecorder()
 
-	allowCORS(newRouter()).ServeHTTP(rec, req)
+	allowCORS(newRouter(nil)).ServeHTTP(rec, req)
 
 	got := rec.Header().Get("Access-Control-Allow-Origin")
 	if got != "https://prateeks16.in" {
@@ -67,7 +67,7 @@ func TestBlockCORS(t *testing.T) {
 	req.Header.Set("Origin", "https://evil.com")
 	rec := httptest.NewRecorder()
 
-	allowCORS(newRouter()).ServeHTTP(rec, req)
+	allowCORS(newRouter(nil)).ServeHTTP(rec, req)
 	got := rec.Header().Get("Access-Control-Allow-Origin")
 	if got != "" {
 		t.Errorf("expected no allowed origin, got %q", got)
@@ -79,7 +79,7 @@ func TestPreflight(t *testing.T) {
 	req.Header.Set("Origin", "https://prateeks16.in")
 	rec := httptest.NewRecorder()
 
-	allowCORS(newRouter()).ServeHTTP(rec, req)
+	allowCORS(newRouter(nil)).ServeHTTP(rec, req)
 
 	if rec.Code != http.StatusNoContent {
 		t.Errorf("expected status code %d, got %d", http.StatusNoContent, rec.Code)

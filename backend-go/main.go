@@ -31,9 +31,10 @@ func handleHealth(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func newRouter() http.Handler {
+func newRouter(pool *pgxpool.Pool) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health/{$}", handleHealth)
+	mux.HandleFunc("GET /api/projects/{$}", handleProjects(pool))
 	return mux
 }
 
@@ -100,7 +101,7 @@ func main() {
 
 	server := &http.Server{
 		Addr:    ":" + cfg.Port,
-		Handler: logRequests(allowCORS(recoverPanic(newRouter()))),
+		Handler: logRequests(allowCORS(recoverPanic(newRouter(pool)))),
 	}
 
 	stop := make(chan os.Signal, 1)
